@@ -42,7 +42,16 @@ export function canOfficerActOnIncident(
   }
 
   const assignedToMatch = incident.assignedTo?.toString() === user.id;
-  const departmentMatch =
-    Boolean(user.departmentId) && incident.assignedDepartment?.toString() === user.departmentId;
-  return Boolean(assignedToMatch || departmentMatch);
+  if (!assignedToMatch) {
+    return false;
+  }
+
+  if (!incident.assignedDepartment) {
+    return false;
+  }
+
+  return Boolean(
+    user.departmentId &&
+      incident.assignedDepartment.toString() === user.departmentId,
+  );
 }

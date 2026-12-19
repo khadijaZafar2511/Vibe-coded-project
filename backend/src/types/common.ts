@@ -15,8 +15,10 @@ export const INCIDENT_STATUSES = [
   'under_review',
   'assigned',
   'in_progress',
+  'awaiting_verification',
   'resolved',
   'rejected',
+  'reopened',
 ] as const;
 
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];

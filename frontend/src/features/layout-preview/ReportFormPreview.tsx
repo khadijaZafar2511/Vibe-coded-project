@@ -1,5 +1,8 @@
-import { AlertCircle, CheckSquare, ImagePlus, MapPin, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { AlertCircle, ImagePlus, MapPin, ShieldCheck } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { createIncident } from '@/services/incidentService';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -15,6 +18,64 @@ import { INCIDENT_CATEGORY_LABELS, type IncidentCategory } from '@/types/inciden
 const CATEGORY_OPTIONS = Object.entries(INCIDENT_CATEGORY_LABELS) as [IncidentCategory, string][];
 
 export function ReportFormPreview() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [category, setCategory] = useState<IncidentCategory>('pothole');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [longitude, setLongitude] = useState(String(frontendConfig.defaultMapCenter.lng));
+  const [latitude, setLatitude] = useState(String(frontendConfig.defaultMapCenter.lat));
+  const [addressSummary, setAddressSummary] = useState('');
+  const [areaName, setAreaName] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const submit = async () => {
+    setError(null);
+    if (title.trim().length < 4 || description.trim().length < 10) {
+      setError('Provide a 4-character title and at least 10 characters of description.');
+      return;
+    }
+    if (!confirmed) {
+      setError('Confirm the selected map pin before submitting.');
+      return;
+    }
+    const lng = Number(longitude);
+    const lat = Number(latitude);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
+      setError('Enter valid longitude and latitude values.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const incident = await createIncident({
+        title: title.trim(),
+        description: description.trim(),
+        category,
+        location: {
+          coordinates: [lng, lat],
+          addressSummary: addressSummary.trim(),
+          areaName: areaName.trim(),
+          confirmedByCitizen: true,
+        },
+      });
+      navigate(`/incidents/${incident.id}`, {
+        replace: true,
+        state: { referenceCode: incident.referenceCode },
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to submit the incident.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <PublicLayout>
       <div className="container max-w-4xl space-y-6 overflow-x-hidden py-8">
@@ -27,6 +88,12 @@ export function ReportFormPreview() {
             submission connect in Phase 2—no live submission is performed here.
           </AlertDescription>
         </Alert>
+        {error ? (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
 
         <PageHeader
           title="Report a Civic Issue"
@@ -54,26 +121,29 @@ export function ReportFormPreview() {
                   <Label htmlFor="preview-title">Short summary title</Label>
                   <Input
                     id="preview-title"
-                    readOnly
-                    value="Deep pothole near pedestrian crossing on West 4th Ave"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="Describe the issue briefly"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <Label>Issue category</Label>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {CATEGORY_OPTIONS.map(([key, label], index) => (
-                      <div
+                    {CATEGORY_OPTIONS.map(([key, label]) => (
+                      <button
                         key={key}
+                        type="button"
+                        onClick={() => setCategory(key)}
                         className={`flex items-center justify-between rounded-md border px-3 py-2 text-sm ${
-                          index === 0
+                          category === key
                             ? 'border-accent bg-teal-50/70 font-medium text-foreground'
                             : 'bg-surface text-muted-foreground'
                         }`}
                       >
                         <span>{label}</span>
-                        {index === 0 ? <Badge variant="accent">Selected</Badge> : null}
-                      </div>
+                        {category === key ? <Badge variant="accent">Selected</Badge> : null}
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -82,9 +152,10 @@ export function ReportFormPreview() {
                   <Label htmlFor="preview-desc">Description</Label>
                   <Textarea
                     id="preview-desc"
-                    readOnly
                     rows={4}
-                    value="Approximately 1 meter wide road cavity filled with standing water, forcing vehicles into the adjacent lane during peak traffic."
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Describe the issue, nearby landmarks and immediate impact"
                   />
                   <p className="text-xs text-muted-foreground">
                     Include size, obstructions, or nearby landmarks. Avoid sharing personal phone
@@ -103,15 +174,29 @@ export function ReportFormPreview() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center">
+                <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center">
                   <ImagePlus className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
                   <p className="mt-2 text-sm font-medium text-foreground">
-                    Cloudinary Upload Zone (Wired in Phase 2)
+                    Add photo previews
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Shows per-file validation, upload progress, and retry controls before submit.
+                    Files remain local previews until Cloudinary storage is configured.
                   </p>
-                </div>
+                  <input
+                    className="mt-3 max-w-full text-xs"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={(event) =>
+                      setPhotoFiles(Array.from(event.target.files ?? []).slice(0, 3))
+                    }
+                  />
+                </label>
+                {photoFiles.length > 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {photoFiles.length} local preview{photoFiles.length === 1 ? '' : 's'} selected
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
           </div>
@@ -129,24 +214,71 @@ export function ReportFormPreview() {
                 <div className="flex h-52 flex-col items-center justify-center rounded-md border bg-slate-100 p-4 text-center">
                   <MapPin className="h-7 w-7 text-accent" aria-hidden="true" />
                   <p className="mt-2 text-sm font-semibold text-foreground">
-                    Leaflet + OpenStreetMap Picker Slot
+                    OpenStreetMap location picker
                   </p>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    Default Center: {frontendConfig.defaultMapCenter.lat},{' '}
-                    {frontendConfig.defaultMapCenter.lng} (Zoom {frontendConfig.defaultMapZoom})
-                  </p>
+                  <iframe
+                    title="OpenStreetMap incident location"
+                    className="mt-3 h-32 w-full rounded border"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(longitude) - 0.02}%2C${Number(latitude) - 0.02}%2C${Number(longitude) + 0.02}%2C${Number(latitude) + 0.02}&layer=mapnik&marker=${latitude}%2C${longitude}`}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="incident-longitude">Longitude</Label>
+                    <Input
+                      id="incident-longitude"
+                      type="number"
+                      step="0.000001"
+                      value={longitude}
+                      onChange={(event) => setLongitude(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="incident-latitude">Latitude</Label>
+                    <Input
+                      id="incident-latitude"
+                      type="number"
+                      step="0.000001"
+                      value={latitude}
+                      onChange={(event) => setLatitude(event.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="incident-address">Address summary</Label>
+                    <Input
+                      id="incident-address"
+                      value={addressSummary}
+                      onChange={(event) => setAddressSummary(event.target.value)}
+                      placeholder="Street or landmark"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="incident-area">Area / ward</Label>
+                    <Input
+                      id="incident-area"
+                      value={areaName}
+                      onChange={(event) => setAreaName(event.target.value)}
+                      placeholder="Area or ward"
+                    />
+                  </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 rounded-md border bg-slate-50 p-3 text-xs">
-                  <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <label className="flex items-start gap-2.5 rounded-md border bg-slate-50 p-3 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(event) => setConfirmed(event.target.checked)}
+                    className="mt-0.5 h-4 w-4"
+                  />
                   <div>
                     <p className="font-semibold text-foreground">Citizen Pin Confirmation</p>
                     <p className="mt-0.5 text-muted-foreground">
-                      Photo metadata is never assumed to prove location; explicit pin confirmation is
-                      required before submission.
+                      I confirm that this location is accurate to the best of my knowledge.
                     </p>
                   </div>
-                </div>
+                </label>
               </CardContent>
             </Card>
 
@@ -163,8 +295,8 @@ export function ReportFormPreview() {
                     ) and a live status timeline.
                   </span>
                 </div>
-                <Button className="w-full" disabled>
-                  Submit Incident Report (Available in Phase 2)
+                <Button className="w-full" onClick={submit} disabled={submitting}>
+                  {submitting ? 'Submitting...' : 'Submit Incident Report'}
                 </Button>
               </CardContent>
             </Card>

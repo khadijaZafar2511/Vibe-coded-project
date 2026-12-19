@@ -88,7 +88,7 @@ const CAPABILITY_HIGHLIGHTS = [
 
 export function LandingPage() {
   const { user } = useAuth();
-  const reportTarget = user ? '/preview/report-form' : '/register';
+  const reportTarget = user?.role === 'citizen' ? '/report' : user ? '/citizen' : '/register';
 
   return (
     <PublicLayout>

@@ -12,6 +12,7 @@ import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { departmentRouter } from './modules/departments/department.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { incidentRouter } from './modules/incidents/incident.routes.js';
 
 export function createApp(): Express {
   const env = getEnv();
@@ -43,6 +44,7 @@ export function createApp(): Express {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/departments', departmentRouter);
+  app.use('/api/incidents', incidentRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

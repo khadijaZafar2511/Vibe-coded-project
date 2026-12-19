@@ -11,10 +11,15 @@ export const INCIDENT_EVENT_ACTIONS = [
   'priority_calculated',
   'priority_overridden',
   'incident_assigned',
+  'incident_reassigned',
+  'department_changed',
   'status_changed',
+  'progress_note_submitted',
   'resolution_submitted',
   'resolution_verified',
   'resolution_rejected',
+  'incident_rejected',
+  'incident_reopened',
   'review_requested',
 ] as const;
 

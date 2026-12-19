@@ -51,11 +51,23 @@ export interface IncidentPrioritySubdoc {
 }
 
 export interface IncidentResolutionSubdoc {
+  submissionId: mongoose.Types.ObjectId | null;
   officerNote: string | null;
   afterImages: IncidentImageSubdoc[];
   submittedBy: mongoose.Types.ObjectId | null;
   submittedAt: Date | null;
   verificationStatus: 'none' | 'pending_review' | 'approved' | 'rejected';
+  verifiedBy: mongoose.Types.ObjectId | null;
+  verifiedAt: Date | null;
+  verificationNote: string | null;
+}
+
+export interface IncidentResolutionHistorySubdoc {
+  submissionId: mongoose.Types.ObjectId;
+  officerNote: string;
+  submittedBy: mongoose.Types.ObjectId;
+  submittedAt: Date;
+  verificationStatus: 'pending_review' | 'approved' | 'rejected';
   verifiedBy: mongoose.Types.ObjectId | null;
   verifiedAt: Date | null;
   verificationNote: string | null;
@@ -85,6 +97,8 @@ export interface IncidentDocument extends Document {
   assignedDepartment: mongoose.Types.ObjectId | null;
   assignedTo: mongoose.Types.ObjectId | null;
   resolution: IncidentResolutionSubdoc;
+  resolutionHistory: IncidentResolutionHistorySubdoc[];
+  workflowRevision: number;
   isDemoData: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -97,6 +111,24 @@ const incidentImageSchema = new Schema<IncidentImageSubdoc>(
     mimeType: { type: String, required: true },
     bytes: { type: Number, required: true, min: 1 },
     uploadedAt: { type: Date, required: true, default: Date.now },
+  },
+  { _id: false },
+);
+
+const incidentResolutionHistorySchema = new Schema<IncidentResolutionHistorySubdoc>(
+  {
+    submissionId: { type: Schema.Types.ObjectId, required: true },
+    officerNote: { type: String, required: true, trim: true, maxlength: 1000 },
+    submittedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    submittedAt: { type: Date, required: true },
+    verificationStatus: {
+      type: String,
+      enum: ['pending_review', 'approved', 'rejected'],
+      required: true,
+    },
+    verifiedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    verifiedAt: { type: Date, default: null },
+    verificationNote: { type: String, default: null, trim: true, maxlength: 1000 },
   },
   { _id: false },
 );
@@ -245,6 +277,7 @@ const incidentSchema = new Schema<IncidentDocument>(
       default: null,
     },
     resolution: {
+      submissionId: { type: Schema.Types.ObjectId, default: null },
       officerNote: { type: String, default: null },
       afterImages: { type: [incidentImageSchema], default: [] },
       submittedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
@@ -257,6 +290,16 @@ const incidentSchema = new Schema<IncidentDocument>(
       verifiedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
       verifiedAt: { type: Date, default: null },
       verificationNote: { type: String, default: null },
+    },
+    resolutionHistory: {
+      type: [incidentResolutionHistorySchema],
+      default: [],
+    },
+    workflowRevision: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
     },
     isDemoData: {
       type: Boolean,

@@ -1,11 +1,9 @@
 import {
-  BarChart3,
   ClipboardList,
   FilePlus2,
   LayoutDashboard,
   LogOut,
   Menu,
-  SearchCheck,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,16 +27,13 @@ export interface ShellNavItem {
 const ROLE_NAV_ITEMS: Record<UserRole, ShellNavItem[]> = {
   citizen: [
     { label: 'Citizen Home', to: '/citizen', icon: LayoutDashboard },
-    { label: 'Report Layout (Preview)', to: '/preview/report-form', icon: FilePlus2 },
+    { label: 'Report an Incident', to: '/report', icon: FilePlus2 },
   ],
   admin: [
     { label: 'Command Center', to: '/admin', icon: LayoutDashboard },
-    { label: 'Command Layout (Preview)', to: '/preview/command-center', icon: BarChart3 },
-    { label: 'Review Layout (Preview)', to: '/preview/incident-detail', icon: SearchCheck },
   ],
   officer: [
     { label: 'Department Queue', to: '/officer', icon: ClipboardList },
-    { label: 'Incident Detail (Preview)', to: '/preview/incident-detail', icon: SearchCheck },
   ],
 };
 

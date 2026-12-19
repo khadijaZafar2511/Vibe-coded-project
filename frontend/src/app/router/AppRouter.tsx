@@ -9,6 +9,7 @@ import { ReportFormPreview } from '@/features/layout-preview/ReportFormPreview';
 import { AdminPortalPage } from '@/features/portal/AdminPortalPage';
 import { CitizenPortalPage } from '@/features/portal/CitizenPortalPage';
 import { OfficerPortalPage } from '@/features/portal/OfficerPortalPage';
+import { IncidentDetailPage } from '@/features/incidents/pages/IncidentDetailPage';
 
 export function AppRouter() {
   return (
@@ -17,6 +18,22 @@ export function AppRouter() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/report"
+          element={
+            <ProtectedRoute allowedRoles={['citizen']}>
+              <ReportFormPreview />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/incidents/:id"
+          element={
+            <ProtectedRoute allowedRoles={['citizen', 'admin', 'officer']}>
+              <IncidentDetailPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Phase 1 representative UI layouts for developer review */}
         <Route path="/preview/report-form" element={<ReportFormPreview />} />

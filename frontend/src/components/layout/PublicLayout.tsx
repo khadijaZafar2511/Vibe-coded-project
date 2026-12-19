@@ -59,8 +59,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <NavLink to="/" end className={navLinkClass}>
               Overview
             </NavLink>
-            <NavLink to="/preview/report-form" className={navLinkClass}>
-              Report Layout
+            <NavLink to="/report" className={navLinkClass}>
+              Report an Incident
             </NavLink>
             <NavLink to="/preview/command-center" className={navLinkClass}>
               Command Center Layout
@@ -132,11 +132,11 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 Overview
               </NavLink>
               <NavLink
-                to="/preview/report-form"
+                to="/report"
                 className={navLinkClass}
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Report Layout Preview
+                Report an Incident
               </NavLink>
               <NavLink
                 to="/preview/command-center"
@@ -200,8 +200,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <Link to="/register" className="hover:text-foreground">
               Citizen Registration
             </Link>
-            <Link to="/preview/command-center" className="hover:text-foreground">
-              Representative Layouts
+            <Link to="/report" className="hover:text-foreground">
+              Report an Incident
             </Link>
           </div>
         </div>

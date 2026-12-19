@@ -18,8 +18,10 @@ const STATUS_CONFIG: Record<
   under_review: { variant: 'warning', icon: Eye },
   assigned: { variant: 'accent', icon: UserCheck },
   in_progress: { variant: 'warning', icon: Clock },
+  awaiting_verification: { variant: 'accent', icon: Eye },
   resolved: { variant: 'success', icon: CheckCircle2 },
   rejected: { variant: 'neutral', icon: XCircle },
+  reopened: { variant: 'warning', icon: Clock },
 };
 
 export function StatusBadge({ status }: { status: IncidentStatus }) {
